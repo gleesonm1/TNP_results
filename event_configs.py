@@ -227,9 +227,22 @@ As in the La Blanca series, the climbs are split into different categorites:
     
         To be included in the Sprint/KQOM standings you must complete every stage!
     
-        All segments will be scored via FTS. Points will be awarded to the top 15 times (across all races) in each category from 20 points for 1st to 1 point for 15th:  
+        All segments will be scored via FTS. Only your fastest time counts if there are multiple laps. No segments points are awarded for the stage 3 TT. Points will be awarded to the top 15 times (across all races) in each category from 20 points for 1st to 1 point for 15th:  
         * 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
         
+        **NOTE - Breakaway Brae is treated as a sprint segment, not a KQOM segment in this series**
+
+        Sprint segments include:
+        - Watopia Sprint Reverse (stage 1)
+        - Breakaway Brae (stage 2)
+        - New York Sprint Forward & Reverse (stage 4) 
+        - Castle Park Sprint (stage 5)
+
+        KQOM segments include:
+        - Titan's Grove Reverse KOM (stage 1)
+        - Zwift Hilly KOM (stage 1)
+        - New York KOM forward (stage 4)
+        - New York KOM reverse (stage 4)
                             
         ### GC Classifications
         The main GC classification is based on the pen entered by each rider. As these are mass start events each rider will be classified in the highest pen they entered, unless they have completed 4 races in a lower pen. Please use the options below to see how the GC would look if you filter by pace category or age group!
