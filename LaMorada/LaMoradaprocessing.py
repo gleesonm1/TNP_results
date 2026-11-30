@@ -60,10 +60,10 @@ sprint_list = {
     "Champs-Élysées Sprint": (
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 ),
-    "NY Climb Forward": (
+    'Breakaway Brae Reverse': (
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 ),
-    "NY Climb Reverse": (
+    'Breakaway Brae': (
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 )
 }
@@ -78,10 +78,13 @@ KQOM_list = {
     'Montmartre KOM': (
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 ),
-    'Breakaway Brae': (
+    "NY Climb Forward": (
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 ),
-    'Breakaway Brae Reverse': (
+    "NY Climb Reverse": (
+    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
+),
+    "Titans Grove Reverse":(
     [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
 ),
     
