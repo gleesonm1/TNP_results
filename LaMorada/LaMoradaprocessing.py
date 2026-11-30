@@ -554,6 +554,8 @@ elif args.mode == "add":
 
         res = res.rename(columns={'time': 'time'+matched_round[-1]})
 
+        out[matched_round] = res
+
         res_egap = e_gap_raw[matched_round]
         res_egap = res_egap.rename(columns={'time'+matched_round[-1]: 'time'})
         res_egap = pd.concat([res_egap, df], ignore_index=True)
@@ -665,7 +667,8 @@ elif args.mode == "add":
 
             e_gap[key] = df_filtered
 
-    e_gap['GC'] = out['GC']
+    # match "all" mode: only riders who have completed every stage are in the eGap table
+    e_gap['GC'] = out['GC'][out['GC']["zwift_id"].isin(max_race_ids)].copy()
     egap_totals = (
         pd.concat([
             df[['zwift_id', 'e_gap']] 
@@ -872,6 +875,6 @@ for f in final:
         final[f].loc[final[f]['races'] < np.nanmax(final[f]['races']), 'time_offset'] = np.nan
 
 
-with pd.ExcelWriter("Project3.xlsx") as writer:
+with pd.ExcelWriter("LaMorada.xlsx") as writer:
     for sheet, df in final.items():
         df.to_excel(writer, sheet_name=sheet, index=False)
