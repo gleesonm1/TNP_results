@@ -479,9 +479,21 @@ if args.mode == "all":
     sprint = sprint.loc[sprint['races'] == np.nanmax(sprint['races'])].reset_index(drop = True)
     KQOM = KQOM.loc[(KQOM['races'] == np.nanmax(KQOM['races']))].reset_index(drop = True)
 
+    race_round = {r: key for key, ids in round.items() for r in ids}
+
     for race_key, race in race_sprint.items():
+        key = race_round.get(race_key)
+        if key is None or out[key].empty:
+            continue
+        # race each rider's fastest finish came from in this round (out keeps only that ride)
+        fastest_race = out[key].set_index('zwift_id')['race_id']
+
         for i in range(len(race)):
             rider = race[i]['zwift_id']
+            # only use segment times from the race of the rider's fastest finish
+            if fastest_race.get(rider) != race_key:
+                continue
+
             for k in race[i]['sprints']:
                 if k['name'] in sprint.columns:
                     if len(sprint.loc[sprint['zwift_id'] == rider, k['name']]) > 0.0:
@@ -814,9 +826,21 @@ elif args.mode == "add":
     sprint = sprint.loc[sprint['races'] == np.nanmax(sprint['races'])].reset_index(drop = True)
     KQOM = KQOM.loc[(KQOM['races'] == np.nanmax(KQOM['races']))].reset_index(drop = True)
 
+    race_round = {r: key for key, ids in round.items() for r in ids}
+
     for race_key, race in race_sprint.items():
+        key = race_round.get(race_key)
+        if key is None or out[key].empty:
+            continue
+        # race each rider's fastest finish came from in this round (out keeps only that ride)
+        fastest_race = out[key].set_index('zwift_id')['race_id']
+
         for i in range(len(race)):
             rider = race[i]['zwift_id']
+            # only use segment times from the race of the rider's fastest finish
+            if fastest_race.get(rider) != race_key:
+                continue
+
             for k in race[i]['sprints']:
                 if k['name'] in sprint.columns:
                     if len(sprint.loc[sprint['zwift_id'] == rider, k['name']]) > 0.0:
