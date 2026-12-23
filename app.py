@@ -16,8 +16,7 @@ TNP500_CONFIG = {
         (['races', 'total_time'], [True, True]) if sheet == "GC" else
         (['racers', 'total_time'], [False, True]) if sheet == "Team GC" else
         (['pen', f"time{sheet[-1]}"], [True, True]) if "Round" in sheet else
-        (['pen', 'e_gap', 'total_time'], [True, True, True]) if sheet == "e_gap" else
-        (['pen', 'Total Points'], [True, False])
+        (['pen', 'e_gap', 'total_time'], [True, True, True])   # e_gap
 }
 
 # first in the list, so the app opens on the TNP Festive 500
@@ -54,10 +53,6 @@ A separate eGap classification is also available. Your eGap on a stage is the ti
 
 ### Team GC
 For the team GC, the best three times for each team in each pen on each stage are counted.
-
-### Sprint and KQOM standings
-To be included in the Sprint/KQOM standings you must complete every stage. Segments are scored by fastest time through the segment (FTS), using the segment times from the race your GC time comes from. Points go to the top 15 times (across all races) in each pen, from 20 points for 1st to 1 point for 15th:
-* 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
 """)
 
 # --- 0. SETUP & CACHING ---

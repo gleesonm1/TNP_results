@@ -2,7 +2,7 @@
 # source zwift-env/bin/activate
 
 # import 
-from zpdatafetch import Result, Sprints, ZP
+from zpdatafetch import Result, ZP
 import json
 import pandas as pd
 import numpy as np
@@ -61,48 +61,6 @@ manual_results = [
 pen_order = ['A', 'B', 'C', 'D', 'E']
 pen_rank = {p: i for i, p in enumerate(pen_order)}
 
-#### LIST OF SPRINT SEGMENTS ####
-sprint_list = {
-    "Champion's Sprint": (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    "Fuego Flats Short": (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    "Champs-Élysées Sprint": (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    'Breakaway Brae Reverse': (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    'Breakaway Brae': (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-)
-}
-#### LIST OF KQOM SEGMENTS ####
-KQOM_list = {
-    'Sgurr Summit South': (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    'Sgurr Summit North': (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    'Montmartre KOM': (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    "NY Climb Forward": (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    "NY Climb Reverse": (
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    "Titans Grove Reverse":(
-    [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]
-),
-    
-}
-
-
 # define how to determine rank of rider if present in multiple rounds
 def choose_pen(df):
     eligible = df[df['count'] >= len(round) - 1]
@@ -136,28 +94,6 @@ def add_manual_results(out, e_gap_raw):
             d[key] = pd.concat([df, row], ignore_index=True).sort_values(by=['pen', time_col], ignore_index=True)
     return out, e_gap_raw
 
-def assign_points(df, segment, points_scale):
-    points_col = segment + " points"
-
-    df[points_col] = 0  # default
-
-    for pen, g in df.groupby('pen'):
-        valid = g[g[segment].notna()].copy()
-
-        if valid.empty:
-            continue
-
-        valid = valid.sort_values(segment)
-        valid['rank'] = range(1, len(valid) + 1)
-
-        valid[points_col] = valid['rank'].apply(
-            lambda r: points_scale[r - 1] if r <= len(points_scale) else 0
-        )
-
-        df.loc[valid.index, points_col] = valid[points_col]
-
-    return df
-
 # Function to convert seconds to hh:mm:ss
 def format_seconds(total_seconds):
     hours = int(total_seconds // 3600)
@@ -185,18 +121,7 @@ async def fetch_race_data(race_id):
 
     return df 
 
-async def fetch_prime_data(race_id):
-    prime = Sprints()
-    prime.set_zp_session(zp_session)
-    print(f"Getting KQOM and Sprint data for race {race_id}")
-    prime_data = await prime.afetch(race_id)
-
-    data_dict = json.loads(prime.json())
-
-    return data_dict[str(race_id)]['data']
-
-# Zwiftpower rate limits requests (429). Each Sprints fetch also fires ~10 primes requests at once,
-# so pause between races and back off when rate limited.
+# Zwiftpower rate limits requests (429), so pause between races and back off when rate limited.
 REQUEST_DELAY = 3                     # seconds before every fetch
 RATE_LIMIT_WAITS = [30, 60, 120, 240] # seconds to wait before each retry after a 429
 
@@ -211,7 +136,7 @@ def is_rate_limited(e):
     return is_rate_limited(e.__cause__)
 
 def run_fetch(fetch, race_id):
-    """Runs fetch_race_data / fetch_prime_data for one race with a delay and 429 retries."""
+    """Runs fetch_race_data for one race with a delay and 429 retries."""
     for wait in RATE_LIMIT_WAITS + [None]:
         time.sleep(REQUEST_DELAY)
         try:
@@ -473,96 +398,6 @@ if args.mode == "all":
     else:
         team_gc['GC'] = pd.DataFrame()
 
-    # #### ISOLATE THE SPRINT AND KOMS FOUND IN THE RACES ####
-    sprint = gc[["zwift_id", "pen", "category", "name", "team_name", "races"]].copy()
-    KQOM = gc[["zwift_id", "pen", "category", "name", "team_name", "races"]].copy()
-
-    names = []
-    race_sprint = {} 
-    for idx, key in enumerate(round):
-        if race_type[key] != "TT":
-            race_id = round[key]
-            if len(race_id) > 0:
-                for i in race_id: 
-                    race_sprint[i] = run_fetch(fetch_prime_data, i)
-
-                    if len(race_sprint[i])>0.0:
-                        for k in range(len(race_sprint[i][0]['sprints'])):
-                            name = race_sprint[i][0]['sprints'][k]['name']
-                            if name not in names:
-                                names.append(name)
-
-    with open('prime_raw.pkl', 'wb') as f:
-        pickle.dump([names, race_sprint], f)
-
-    sprints = [x for x in names if x in sprint_list or 'Sprint' in x]
-    kqoms = [x for x in names if x in KQOM_list or 'KOM' in x]
-    for x in names:
-        if "Sprint" in x:
-            sprint_list.update({x: [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]})
-        if "KOM" in x:
-            KQOM_list.update({x: [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]})
-    sprint[sprints] = 0.0
-    KQOM[kqoms] = 0.0
-
-    sprint = sprint.loc[sprint['races'] == np.nanmax(sprint['races'])].reset_index(drop = True)
-    KQOM = KQOM.loc[(KQOM['races'] == np.nanmax(KQOM['races']))].reset_index(drop = True)
-
-    race_round = {r: key for key, ids in round.items() for r in ids}
-
-    for race_key, race in race_sprint.items():
-        key = race_round.get(race_key)
-        if key is None or out[key].empty:
-            continue
-        # race each rider's fastest finish came from in this round (out keeps only that ride)
-        fastest_race = out[key].set_index('zwift_id')['race_id']
-
-        for i in range(len(race)):
-            rider = race[i]['zwift_id']
-            # only use segment times from the race of the rider's fastest finish
-            if fastest_race.get(rider) != race_key:
-                continue
-
-            for k in race[i]['sprints']:
-                if k['name'] in sprint.columns:
-                    if len(sprint.loc[sprint['zwift_id'] == rider, k['name']]) > 0.0:
-                        if sprint.loc[sprint['zwift_id'] == rider, k['name']].values[0] == 0.0:
-                            sprint.loc[sprint['zwift_id'] == rider, k['name']] = k['msec']
-                        else:
-                            sprint.loc[sprint['zwift_id'] == rider, k['name']] = np.nanmin([sprint.loc[sprint['zwift_id'] == rider, k['name']].values[0],k['msec']])      
-                if k['name'] in KQOM.columns:
-                    if len(KQOM.loc[KQOM['zwift_id'] == rider, k['name']]) > 0.0:
-                        if KQOM.loc[KQOM['zwift_id'] == rider, k['name']].values[0] == 0.0:
-                            KQOM.loc[KQOM['zwift_id'] == rider, k['name']] = k['msec']
-                        else:
-                            KQOM.loc[KQOM['zwift_id'] == rider, k['name']] = np.nanmin([KQOM.loc[KQOM['zwift_id'] == rider, k['name']].values[0],k['msec']])
-
-    sprint = sprint.replace(0.0, np.nan)
-    KQOM = KQOM.replace(0.0, np.nan)
-
-    #### Create final sprint and KQOM tables for export ####
-    for s in sprint_list.keys():
-        if s in sprint:
-            sprint = assign_points(sprint, s, sprint_list[s])
-
-    if "Total Points" in sprint.columns:
-        sprint = sprint.drop(columns="Total Points")
-
-    sprint['Total Points'] = sprint.loc[:,sprint.columns.str.contains("points")].sum(axis = 1)
-    sprint = sprint[list(sprint.columns[:5]) + ["Total Points"] + list(sprint.columns[5:-1])]
-    sprint = sprint.sort_values(['pen', 'Total Points'], ascending = [True,False])
-
-    for k in KQOM_list.keys():
-        if k in KQOM:
-            KQOM = assign_points(KQOM, k, KQOM_list[k])
-
-    if "Total Points" in KQOM.columns:
-        KQOM = KQOM.drop(columns="Total Points")
-
-    KQOM['Total Points'] = KQOM.loc[:,KQOM.columns.str.contains("points")].sum(axis = 1)
-    KQOM = KQOM[list(KQOM.columns[:5]) + ["Total Points"] + list(KQOM.columns[5:-1])]
-    KQOM = KQOM.sort_values(['pen', 'Total Points'], ascending = [True,False])
-
 elif args.mode == "add":
     race_id = args.races
 
@@ -732,7 +567,6 @@ elif args.mode == "add":
 
     e_gap['GC'] = e_gap['GC'][['zwift_id', 'pen', 'category', 'age', 'name', 'team_name', 'e_gap', 'total_time']]
 
-
     #### TEAM GC ######
     teams = gc['team_name'].unique()
 
@@ -821,105 +655,11 @@ elif args.mode == "add":
     else:
         team_gc['GC'] = pd.DataFrame()
 
-    # #### ISOLATE THE SPRINT AND KOMS FOUND IN THE RACES ####
-    sprint = gc[["zwift_id", "pen", "category", "name", "team_name", "races"]].copy()
-    KQOM = gc[["zwift_id", "pen", "category", "name", "team_name", "races"]].copy()
-
-    with open('prime_raw.pkl', 'rb') as f:
-        names, race_sprint = pickle.load(f)
-
-    
-    for i in args.races:
-        # match "all" mode: no sprint/KQOM scoring in TT rounds
-        matched_round = next((key for key, ids in round.items() if i in ids), None)
-        if race_type.get(matched_round) == "TT":
-            continue
-
-        race_sprint[i] = run_fetch(fetch_prime_data, i)
-
-        if len(race_sprint[i])>0.0:
-            for k in range(len(race_sprint[i][0]['sprints'])):
-                name = race_sprint[i][0]['sprints'][k]['name']
-                if name not in names:
-                    names.append(name)
-
-    with open('prime_raw.pkl', 'wb') as f:
-         pickle.dump([names, race_sprint], f)
-
-    sprints = [x for x in names if x in sprint_list or 'Sprint' in x]
-    kqoms = [x for x in names if x in KQOM_list or 'KOM' in x]
-    for x in names:
-        if "Sprint" in x:
-            sprint_list.update({x: [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]})
-        if "KOM" in x:
-            KQOM_list.update({x: [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1]})
-    sprint[sprints] = 0.0
-    KQOM[kqoms] = 0.0
-
-    sprint = sprint.loc[sprint['races'] == np.nanmax(sprint['races'])].reset_index(drop = True)
-    KQOM = KQOM.loc[(KQOM['races'] == np.nanmax(KQOM['races']))].reset_index(drop = True)
-
-    race_round = {r: key for key, ids in round.items() for r in ids}
-
-    for race_key, race in race_sprint.items():
-        key = race_round.get(race_key)
-        if key is None or out[key].empty:
-            continue
-        # race each rider's fastest finish came from in this round (out keeps only that ride)
-        fastest_race = out[key].set_index('zwift_id')['race_id']
-
-        for i in range(len(race)):
-            rider = race[i]['zwift_id']
-            # only use segment times from the race of the rider's fastest finish
-            if fastest_race.get(rider) != race_key:
-                continue
-
-            for k in race[i]['sprints']:
-                if k['name'] in sprint.columns:
-                    if len(sprint.loc[sprint['zwift_id'] == rider, k['name']]) > 0.0:
-                        if sprint.loc[sprint['zwift_id'] == rider, k['name']].values[0] == 0.0:
-                            sprint.loc[sprint['zwift_id'] == rider, k['name']] = k['msec']
-                        else:
-                            sprint.loc[sprint['zwift_id'] == rider, k['name']] = np.nanmin([sprint.loc[sprint['zwift_id'] == rider, k['name']].values[0],k['msec']])      
-                if k['name'] in KQOM.columns:
-                    if len(KQOM.loc[KQOM['zwift_id'] == rider, k['name']]) > 0.0:
-                        if KQOM.loc[KQOM['zwift_id'] == rider, k['name']].values[0] == 0.0:
-                            KQOM.loc[KQOM['zwift_id'] == rider, k['name']] = k['msec']
-                        else:
-                            KQOM.loc[KQOM['zwift_id'] == rider, k['name']] = np.nanmin([KQOM.loc[KQOM['zwift_id'] == rider, k['name']].values[0],k['msec']])
-
-    sprint = sprint.replace(0.0, np.nan)
-    KQOM = KQOM.replace(0.0, np.nan)
-
-    #### Create final sprint and KQOM tables for export ####
-    for s in sprint_list.keys():
-        if s in sprint:
-            sprint = assign_points(sprint, s, sprint_list[s])
-
-    if "Total Points" in sprint.columns:
-        sprint = sprint.drop(columns="Total Points")
-
-    sprint['Total Points'] = sprint.loc[:,sprint.columns.str.contains("points")].sum(axis = 1)
-    sprint = sprint[list(sprint.columns[:5]) + ["Total Points"] + list(sprint.columns[5:-1])]
-    sprint = sprint.sort_values(['pen', 'Total Points'], ascending = [True,False])
-
-    for k in KQOM_list.keys():
-        if k in KQOM:
-            KQOM = assign_points(KQOM, k, KQOM_list[k])
-
-    if "Total Points" in KQOM.columns:
-        KQOM = KQOM.drop(columns="Total Points")
-
-    KQOM['Total Points'] = KQOM.loc[:,KQOM.columns.str.contains("points")].sum(axis = 1)
-    KQOM = KQOM[list(KQOM.columns[:5]) + ["Total Points"] + list(KQOM.columns[5:-1])]
-    KQOM = KQOM.sort_values(['pen', 'Total Points'], ascending = [True,False])
-
+# GC, eGap, Team GC and the individual stage results are published (no Sprint/KQOM)
 final = {}
 final['GC'] = out['GC']
 final['e_gap'] = e_gap['GC']
 final['Team GC'] = team_gc['GC']
-final['Sprints'] = sprint
-final['KQOM'] = KQOM 
 for r in out:
     final[r] = out[r]
 
