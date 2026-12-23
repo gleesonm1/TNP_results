@@ -8,6 +8,58 @@ from datetime import datetime, timezone
 # Import your event configs and UI helper
 from event_configs import EVENT_CONFIG, render_event_info
 
+# --- TNP FESTIVE 500 (results processed in TNP500/TNP500processing.py) ---
+TNP500_CONFIG = {
+    "file": "TNP500/TNP500.xlsx",
+    "default_sheet": "GC",
+    "sorting": lambda sheet:
+        (['races', 'total_time'], [True, True]) if sheet == "GC" else
+        (['racers', 'total_time'], [False, True]) if sheet == "Team GC" else
+        (['pen', f"time{sheet[-1]}"], [True, True]) if "Round" in sheet else
+        (['pen', 'e_gap', 'total_time'], [True, True, True]) if sheet == "e_gap" else
+        (['pen', 'Total Points'], [True, False])
+}
+
+# first in the list, so the app opens on the TNP Festive 500
+EVENT_CONFIG = {"TNP Festive 500": TNP500_CONFIG, **EVENT_CONFIG}
+
+def render_tnp500_info():
+    st.markdown("## TNP Festive 500")
+    st.markdown("""
+**Eight worlds, eight stages, 500 km. Results will be updated daily.**
+
+Every stage is a 62.5 km mass-start race with a custom finish. Everyone races the assigned Factor Hanzo TT bike with a disc rear wheel, with drafting enabled. Each stage has six time slots: 06:20, 12:20, 17:25 and 19:25 GMT, then 00:35 and 03:35 GMT the following day.
+
+| Stage | Date | World | Route |
+|---|---|---|---|
+| 1 | 24 Dec | Watopia | Tick Tock |
+| 2 | 25 Dec | Makuri Islands | Sleepless City |
+| 3 | 26 Dec | London | Greater London Flat |
+| 4 | 27 Dec | New York | The 6 Train |
+| 5 | 28 Dec | France | R.G.V. |
+| 6 | 29 Dec | Innsbruck | Innsbruckring |
+| 7 | 30 Dec | Richmond | The Fan Flats |
+| 8 | 31 Dec | Scotland | Loch Loop |
+""")
+
+    with st.expander("**Rules**", expanded=False):
+        st.markdown("""
+### GC
+The GC is based on cumulative time, with separate standings for each pen. All 8 stages need to be completed to qualify for the GC. If you ride a stage more than once, your fastest finish counts.
+
+Pens are set by Zwift Racing Score: A 700-1000, B 520-700, C 350-520, D 180-350, E 0-180. You are classified in the highest pen you entered, unless you have completed at least 7 stages in a lower pen. Use the filters below to see the GC by category or age group.
+
+### eGap
+A separate eGap classification is also available. Your eGap on a stage is the time to the fastest rider in your pen, in your race, out of the riders who have completed every stage.
+
+### Team GC
+For the team GC, the best three times for each team in each pen on each stage are counted.
+
+### Sprint and KQOM standings
+To be included in the Sprint/KQOM standings you must complete every stage. Segments are scored by fastest time through the segment (FTS), using the segment times from the race your GC time comes from. Points go to the top 15 times (across all races) in each pen, from 20 points for 1st to 1 point for 15th:
+* 20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
+""")
+
 # --- 0. SETUP & CACHING ---
 st.set_page_config(page_title="TNP Race Results", layout="wide")
 
@@ -170,7 +222,10 @@ if all_sheets is None:
     st.stop()
 
 # --- RENDER EVENT RULES / IMAGE ---
-render_event_info(selected_event)
+if selected_event == "TNP Festive 500":
+    render_tnp500_info()
+else:
+    render_event_info(selected_event)
 
 
 # -----------------------------------
@@ -399,6 +454,7 @@ column_main_config = {
     "final_points": st.column_config.NumberColumn("Points", format="%d ⭐"),
     "total_time": "Time",
     "time_offset": "Gap",
+    "distance raced": st.column_config.NumberColumn("Distance raced", format="%.1f km"),
 }
 
 if 'e_gap' in filtered_df.columns and pd.api.types.is_timedelta64_dtype(filtered_df['e_gap']):
