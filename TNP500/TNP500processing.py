@@ -31,6 +31,10 @@ args = parser.parse_args()
 # Log in to Zwiftpower once and share the session with every fetch;
 # logging in separately for each race gets rejected (403) after a few races
 zp_session = ZP()
+# Since Dec 2026 ZwiftPower rejects the Zwift sign-in ("Unable to sign in with Zwift") unless a normal
+# ZwiftPower page has been loaded first on the same session (zpdatafetch issue #27). Remove once fixed upstream.
+zp_session.init_client()
+zp_session._client.get('https://zwiftpower.com/events.php')
 zp_session.login()
 
 # set up information
